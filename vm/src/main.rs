@@ -51,12 +51,19 @@ fn main() -> Result<()> {
     );
     let mut mem = vec![0u8; mb << 20];
     boot::load(&mut mem, &args[0], &args[1], &cmd)?;
-    let kvm = Kvm::new()?;
-    let vm = kvm.create_vm()?;
-    vm.set_tss_address(0xfffbd000)?;
-    vm.set_identity_map_address(0xfffbc000)?;
-    vm.create_irq_chip()?;
-    vm.create_pit2(kvm_pit_config::default())?;
+    eprintln!("loaded kernel and initrd");
+    let kvm = Kvm::new().map_err(|e| format!("Kvm::new(): {e}"))?;
+    let vm = kvm
+        .create_vm()
+        .map_err(|e| format!("kvm.create_vm(): {e}"))?;
+    vm.set_tss_address(0xfffbd000)
+        .map_err(|e| format!("vm.set_tss_address(0xfffbd000): {e}"))?;
+    vm.set_identity_map_address(0xfffbc000)
+        .map_err(|e| format!("vm.set_identity_map_address(0xfffbc000): {e}"))?;
+    vm.create_irq_chip()
+        .map_err(|e| format!("vm.create_irq_chip(): {e}"))?;
+    vm.create_pit2(kvm_pit_config::default())
+        .map_err(|e| format!("vm.create_pit2(kvm_pit_config::default()): {e}"))?;
     let region = kvm_userspace_memory_region {
         slot: 0,
         guest_phys_addr: 0,
@@ -67,18 +74,26 @@ fn main() -> Result<()> {
     // SAFETY: mem is never resized, outlives vm and vcpu, and is only accessed
     // by this single thread while the virtual CPU is stopped.
     unsafe {
-        vm.set_user_memory_region(region)?;
+        vm.set_user_memory_region(region)
+            .map_err(|e| format!("vm.set_user_memory_region(region): {e}"))?;
     }
-    let mut vcpu = vm.create_vcpu(0)?;
-    let mut cpuid = kvm.get_supported_cpuid(KVM_MAX_CPUID_ENTRIES)?;
+    let mut vcpu = vm
+        .create_vcpu(0)
+        .map_err(|e| format!("vm.create_vcpu(0): {e}"))?;
+    let mut cpuid = kvm
+        .get_supported_cpuid(KVM_MAX_CPUID_ENTRIES)
+        .map_err(|e| format!("kvm.get_supported_cpuid(KVM_MAX_CPUID_ENTRIES): {e}"))?;
     for leaf in cpuid.as_mut_slice() {
         if leaf.function == 1 {
             leaf.ecx |= 1 << 31;
             leaf.ebx = (leaf.ebx & 0xffff) | (1 << 16);
         }
     }
-    vcpu.set_cpuid2(&cpuid)?;
-    let mut s = vcpu.get_sregs()?;
+    vcpu.set_cpuid2(&cpuid)
+        .map_err(|e| format!("vcpu.set_cpuid2(&cpuid): {e}"))?;
+    let mut s = vcpu
+        .get_sregs()
+        .map_err(|e| format!("vcpu.get_sregs(): {e}"))?;
     let code = kvm_segment {
         base: 0,
         limit: u32::MAX,
@@ -106,7 +121,8 @@ fn main() -> Result<()> {
     s.cr0 = 0x11;
     s.cr4 = 0;
     s.efer = 0;
-    vcpu.set_sregs(&s)?;
+    vcpu.set_sregs(&s)
+        .map_err(|e| format!("vcpu.set_sregs(&s): {e}"))?;
     vcpu.set_regs(&kvm_regs {
         rip: boot::START as u64,
         rsi: boot::PARAMS as u64,

@@ -1,5 +1,9 @@
 name: Check
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    paths-ignore: ['vm/**', '.github/workflows/vm.yml', '**.md']
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

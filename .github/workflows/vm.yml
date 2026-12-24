@@ -19,8 +19,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo setfacl -m u:"$USER":rw /dev/kvm || sudo chown "$USER" /dev/kvm
-          sudo apt-get update -qq
-          sudo apt-get install -y busybox-static cpio
+          test -x /bin/busybox || (sudo apt-get update -qq && sudo apt-get install -y busybox-static cpio)
           bash make-initrd.sh
           sudo cat "/boot/vmlinuz-$(uname -r)" > images/kernel
           timeout 45 target/release/droidless-vm images/kernel images/initrd.gz 256 'pci=off' 2>&1 | tee images/linux.log
