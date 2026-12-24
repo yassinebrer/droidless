@@ -18,7 +18,6 @@ fi
 entry=${3:-Probe}
 [[ "$entry" =~ ^[a-zA-Z_][a-zA-Z_0-9.]*$ ]] || { echo "Invalid main class" >&2; exit 1; }
 printf '%s' "$entry" > images/entry
-unzip -p "$archive" x86_64/kernel-ranchu > images/android-kernel
 curl -fsSL --retry 2 https://dl-cdn.alpinelinux.org/alpine/v3.20/main/x86_64/busybox-static-1.36.1-r31.apk -o images/tools.apk
 echo '1ca8a2894b073edea2a04231f335ad48795f92617c5eacae59458c51202068ed  images/tools.apk' | sha256sum -c -
 tar --ignore-zeros -xOzf images/tools.apk bin/busybox.static > images/busybox

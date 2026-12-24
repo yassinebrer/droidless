@@ -35,7 +35,7 @@ summary = {
     "phase": args.phase, "guest_limit_mib": args.mib, "runs": args.runs,
     "median_rss_mib": statistics.median(r[args.phase]["host_rss_kib"] for r in results) / 1024,
     "median_pss_mib": statistics.median(r[args.phase]["host_pss_kib"] for r in results) / 1024,
-    "max_peak_rss_mib": max(r["done"]["host_peak_rss_kib"] for r in results) / 1024,
+    "max_peak_rss_mib": max(max(p["host_peak_rss_kib"], p["host_rss_kib"]) for r in results for p in r.values()) / 1024,
     "median_elapsed_ms": statistics.median(r[args.phase]["elapsed_ms"] for r in results),
 }
 print(json.dumps(summary))

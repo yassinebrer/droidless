@@ -33,16 +33,15 @@ jobs:
           set -euo pipefail
           curl -fsSL --retry 2 https://dl.google.com/android/repository/sys-img/android/x86_64-25_r01.zip -o images/api25.zip
           bash android-image.sh images/api25.zip
-          for kernel in images/kernel; do
-            timeout 35 target/release/droidless-vm "$kernel" images/initrd.gz 512 'pci=off rootfstype=ramfs cma=0' 2>&1 | tee images/art.log || continue
-            grep -q '^DROIDLESS:workload' images/art.log && break
-          done
+          timeout 45 target/release/droidless-vm images/kernel images/initrd.gz 384 'pci=off rootfstype=ramfs cma=0' 2>&1 | tee images/art.log
           grep -q '^DROIDLESS:workload' images/art.log
-          python3 bench.py "$kernel" images/initrd.gz 512
-      - uses: actions/upload-artifact@v4
+          python3 bench.py images/kernel images/initrd.gz 384
+          cp images/classes.dex images/probe.dex
+      - uses: actions/upload-artifact@v6
         with:
           name: droidless-vm-linux-x86_64
           path: |
             vm/target/release/droidless-vm
+            vm/images/probe.dex
             vm/images/linux.json
             vm/images/results.json

@@ -10,7 +10,7 @@ tools = {"linker64", "dalvikvm64", "toybox", "dex2oat", "patchoat"}
 pending = [system / "bin" / tool for tool in tools]
 pending += [lib / ("lib" + name + ".so") for name in (
     "art", "art-compiler", "javacore", "openjdk", "openjdkjvm", "openjdkjvmti",
-    "javacrypto", "android_runtime", "nativehelper", "icuuc", "icui18n", "sigchain",
+    "javacrypto", "nativehelper", "icuuc", "icui18n", "sigchain",
 )]
 keep = set()
 while pending:
