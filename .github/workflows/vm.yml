@@ -1,0 +1,27 @@
+name: Native KVM
+on:
+  push:
+    paths: ['vm/**', '.github/workflows/vm.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: vm
+    steps:
+      - uses: actions/checkout@v6
+      - run: cargo fmt --check && cargo test --locked && cargo build --release --locked
+      - name: Boot Linux without an emulator
+        run: |
+          set -euo pipefail
+          sudo setfacl -m u:"$USER":rw /dev/kvm || sudo chown "$USER" /dev/kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y busybox-static cpio
+          bash make-initrd.sh
+          sudo cat "/boot/vmlinuz-$(uname -r)" > images/kernel
+          timeout 45 target/release/droidless-vm images/kernel images/initrd.gz 256 'pci=off' 2>&1 | tee images/linux.log
+          grep -q '^DROIDLESS:done' images/linux.log

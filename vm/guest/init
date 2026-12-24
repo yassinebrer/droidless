@@ -1,0 +1,15 @@
+#!/bin/busybox sh
+set -eu
+/bin/busybox --install -s /bin
+mount -t proc proc /proc
+mount -t sysfs sys /sys
+mount -t devtmpfs dev /dev
+exec </dev/console >/dev/console 2>&1
+echo DROIDLESS:linux
+uname -sr
+grep -E 'MemTotal|MemAvailable' /proc/meminfo
+if [ -x /android ]; then
+  /android || exec sleep 30
+fi
+echo DROIDLESS:done
+exec sleep 30
