@@ -18,26 +18,28 @@ jobs:
       - name: Boot Linux without an emulator
         run: |
           set -euo pipefail
-          sudo setfacl -m u:"$USER":rw /dev/kvm || sudo chown "$USER" /dev/kvm
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0660"' | sudo tee /etc/udev/rules.d/99-droidless.rules
+          sudo udevadm control --reload-rules
+          sudo chgrp kvm /dev/kvm
+          sudo chmod 660 /dev/kvm
           test -x /bin/busybox || (sudo apt-get update -qq && sudo apt-get install -y busybox-static cpio)
           bash make-initrd.sh
           sudo cat "/boot/vmlinuz-$(uname -r)" > images/kernel
-          timeout 45 target/release/droidless-vm images/kernel images/initrd.gz 256 'pci=off' 2>&1 | tee images/linux.log
+          sudo -u "$USER" -g kvm timeout 45 target/release/droidless-vm images/kernel images/initrd.gz 256 'pci=off' 2>&1 | tee images/linux.log
           grep -q '^DROIDLESS:done' images/linux.log
-          python3 bench.py images/kernel images/initrd.gz 256 --phase linux --out images/linux.json
+          sudo -u "$USER" -g kvm python3 bench.py images/kernel images/initrd.gz 256 --phase linux --out images/linux.json
       - name: Run an Android DEX workload under ART
         run: |
           set -euo pipefail
           curl -fsSL --retry 2 https://dl.google.com/android/repository/sys-img/android/x86_64-25_r01.zip -o images/api25.zip
           command -v strace || (sudo apt-get update -qq && sudo apt-get install -y strace)
           bash android-image.sh images/api25.zip
-          sudo chown "$USER" /dev/kvm
           for kernel in images/kernel; do
-            timeout 35 target/release/droidless-vm "$kernel" images/initrd.gz 768 'pci=off rootfstype=ramfs cma=0' 2>&1 | tee images/art.log || continue
+            sudo -u "$USER" -g kvm timeout 35 target/release/droidless-vm "$kernel" images/initrd.gz 768 'pci=off rootfstype=ramfs cma=0' 2>&1 | tee images/art.log || continue
             grep -q '^DROIDLESS:workload' images/art.log && break
           done
           grep -q '^DROIDLESS:workload' images/art.log
-          python3 bench.py "$kernel" images/initrd.gz 768
+          sudo -u "$USER" -g kvm python3 bench.py "$kernel" images/initrd.gz 768
       - uses: actions/upload-artifact@v4
         with:
           name: droidless-vm-linux-x86_64
