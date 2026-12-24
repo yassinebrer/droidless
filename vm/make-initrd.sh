@@ -20,11 +20,12 @@ if [ "${1:-}" = android ]; then
   test -f "$root/system/bin/dalvikvm64"
   test -f "$root/system/lib64/libart.so"
   rm -rf "$root/system/framework/x86" "$root/system/framework/oat"
+  if [ -s images/launch.dex ]; then cp images/launch.dex "$root/"; fi
   python3 trim.py "$root/system"
   rustc --edition 2024 --crate-type cdylib -C panic=abort -C opt-level=s -C link-arg=-nostdlib guest/ashmem.rs -o "$root/system/lib64/libdroidless.so"
   readelf -d "$root/system/lib64/libdroidless.so" | grep NEEDED && exit 1
   find "$root/system/bin" -type f -exec chmod +x {} +
-  rm -f "$root/system/framework/framework-res.apk"
+  if [ ! -f "$root/launch.dex" ]; then rm -f "$root/system/framework/framework-res.apk"; fi
   du -sh "$root/system/"*
 fi
 (cd "$root" && find . -print0 | cpio --null --quiet -o -H newc --owner=0:0 | gzip -1 > "$dest/initrd.gz")

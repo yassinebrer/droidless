@@ -61,3 +61,23 @@ fn record_offsets() {
     assert_eq!(&b[110..116], b"entry\0");
     assert_eq!(&b[116..], b"Main");
 }
+
+pub fn apk(path: &str) -> Result<Vec<u8>> {
+    const MAX: usize = 16 * 1024 * 1024;
+    let mut file = File::open(path)?;
+    if file.metadata()?.len() > MAX as u64 {
+        return Err("APK exceeds 16 MiB".into());
+    }
+    let mut data = Vec::new();
+    file.read_to_end(&mut data)?;
+    let zip = zip::ZipArchive::new(std::io::Cursor::new(&data))?;
+    if !zip.file_names().any(|name| name == "AndroidManifest.xml")
+        || !zip.file_names().any(|name| name == "classes.dex")
+    {
+        return Err("expected AndroidManifest.xml and classes.dex".into());
+    }
+    let mut out = Vec::new();
+    record(&mut out, 1, "data/app.apk", &data);
+    record(&mut out, 2, "TRAILER!!!", &[]);
+    Ok(out)
+}

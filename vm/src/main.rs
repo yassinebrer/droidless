@@ -41,7 +41,8 @@ fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     if args.len() < 3 {
         return Err(
-            "usage: droidless-vm KERNEL INITRD RAM_MIB [--dex FILE CLASS] [CMDLINE]".into(),
+            "usage: droidless-vm KERNEL INITRD RAM_MIB [--apk FILE | --dex FILE CLASS] [CMDLINE]"
+                .into(),
         );
     }
     let mb = args[2].parse::<usize>()?;
@@ -49,6 +50,13 @@ fn main() -> Result<()> {
         return Err("RAM must be 128..2048 MiB".into());
     }
     let (overlay, extra) = match args[3..].first().map(String::as_str) {
+        Some("--apk") if args.len() == 5 => {
+            if mb > 448 {
+                return Err("APK mode allows at most 448 MiB guest RAM".into());
+            }
+            (payload::apk(&args[4])?, &args[5..])
+        }
+        Some("--apk") => return Err("expected --apk FILE".into()),
         Some("--dex") if args.len() >= 6 => (payload::archive(&args[4], &args[5])?, &args[6..]),
         Some("--dex") => return Err("expected --dex FILE CLASS".into()),
         _ => (Vec::new(), &args[3..]),

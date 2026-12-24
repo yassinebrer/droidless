@@ -7,6 +7,8 @@ import sys
 system = Path(sys.argv[1])
 lib = system / "lib64"
 tools = {"linker64", "dalvikvm64", "toybox", "dex2oat", "patchoat"}
+if (system.parent / "launch.dex").exists():
+    tools.add("app_process64")
 pending = [system / "bin" / tool for tool in tools]
 pending += [lib / ("lib" + name + ".so") for name in (
     "art", "art-compiler", "javacore", "openjdk", "openjdkjvm", "openjdkjvmti",
