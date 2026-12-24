@@ -25,7 +25,7 @@ jobs:
           test -x /bin/busybox || (sudo apt-get update -qq && sudo apt-get install -y busybox-static cpio)
           bash make-initrd.sh
           sudo cat "/boot/vmlinuz-$(uname -r)" > images/kernel
-          timeout 45 target/release/droidless-vm images/kernel images/initrd.gz 256 'pci=off' 2>&1 | tee images/linux.log
+          timeout 45 target/release/droidless-vm images/kernel images/initrd.gz 256 2>&1 | tee images/linux.log
           grep -q '^DROIDLESS:done' images/linux.log
           python3 bench.py images/kernel images/initrd.gz 256 --phase linux --out images/linux.json
       - name: Run an Android DEX workload under ART
@@ -33,15 +33,22 @@ jobs:
           set -euo pipefail
           curl -fsSL --retry 2 https://dl.google.com/android/repository/sys-img/android/x86_64-25_r01.zip -o images/api25.zip
           bash android-image.sh images/api25.zip
-          timeout 45 target/release/droidless-vm images/kernel images/initrd.gz 384 'pci=off rootfstype=ramfs cma=0' 2>&1 | tee images/art.log
+          timeout 45 target/release/droidless-vm images/kernel images/initrd.gz 384 2>&1 | tee images/art.log
           grep -q '^DROIDLESS:workload' images/art.log
           python3 bench.py images/kernel images/initrd.gz 384
           cp images/classes.dex images/probe.dex
+          javac --release 8 -d images guest/Hello.java
+          d8=$(find "$ANDROID_HOME/build-tools" -name d8 | sort -V | tail -1)
+          "$d8" --min-api 25 --output images images/Hello.class
+          timeout 45 target/release/droidless-vm images/kernel images/initrd.gz 384 --dex images/classes.dex Hello 2>&1 | tee images/custom.log
+          grep -q '^DROIDLESS:custom-dex' images/custom.log
+          cp images/classes.dex images/hello.dex
       - uses: actions/upload-artifact@v6
         with:
           name: droidless-vm-linux-x86_64
           path: |
             vm/target/release/droidless-vm
             vm/images/probe.dex
+            vm/images/hello.dex
             vm/images/linux.json
             vm/images/results.json

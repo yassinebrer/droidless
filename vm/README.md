@@ -6,7 +6,7 @@ This is a batch runtime for trusted programs. The small guest init runs one work
 
 ## Host requirements
 
-Use a disposable x86-64 Linux machine with KVM access, stable Rust, Python 3, static BusyBox, cpio, gzip, unzip, e2fsprogs and binutils. The tested host was an Ubuntu GitHub runner. Native Windows is unsupported. Do not run the VM as root. The guest kernel and Android software are old. Only use trusted inputs on an isolated host. Neither the VM nor its serial protocol is hardened for hostile guests.
+Use a disposable x86-64 Linux machine with KVM access, stable Rust, Python 3, static BusyBox, cpio, gzip, curl, tar, unzip, e2fsprogs and binutils. The tested host was an Ubuntu GitHub runner. Native Windows is unsupported. Do not run the VM as root. The Android userspace is old. Only use trusted inputs on an isolated host. Neither the VM nor its serial protocol is hardened for hostile guests.
 
 ## Boot a minimal Linux guest
 
@@ -31,14 +31,20 @@ For the included benchmark, install a JDK and set ANDROID_HOME to a directory co
 
 ```bash
 bash android-image.sh /path/to/x86_64-25_r01.zip
-python3 bench.py images/kernel images/initrd.gz 512
+python3 bench.py images/kernel images/initrd.gz 384
 ```
 
 To supply your own trusted headless class with a public static void main(String[] args) method:
 
 ```bash
 bash android-image.sh /path/to/x86_64-25_r01.zip /path/to/classes.dex org.example.Main
-timeout 60 target/release/droidless-vm images/kernel images/initrd.gz 512 pci=off rootfstype=ramfs cma=0
+timeout 60 target/release/droidless-vm images/kernel images/initrd.gz 384
+```
+
+You can reuse an existing Android initramfs for another main class. The Rust loader appends a temporary archive in guest memory. Nothing writes to your base image.
+
+```bash
+timeout 60 target/release/droidless-vm images/kernel images/initrd.gz 384 --dex /path/to/hello.dex Hello
 ```
 
 The ART launcher uses interpreter mode with a 64 MiB Java heap limit. The included probe checks the VM identity and sorts 262,144 integers. The benchmark records a checkpoint before the Java process exits. It exercises no graphics, Android activities or app services. The compatibility library implements the private shared-memory allocation used by this ART build via Linux memfd. Other ashmem operations are outside its scope.

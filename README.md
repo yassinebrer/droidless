@@ -2,13 +2,26 @@
 
 [![Check](https://github.com/yassinebrer/droidless/actions/workflows/check.yml/badge.svg)](https://github.com/yassinebrer/droidless/actions/workflows/check.yml)
 
+[![Native KVM](https://github.com/yassinebrer/droidless/actions/workflows/vm.yml/badge.svg)](https://github.com/yassinebrer/droidless/actions/workflows/vm.yml)
+
+## Choose a runtime
+
+| Goal | Runtime |
+| --- | --- |
+| Run a headless Android DEX main class without the SDK emulator | [Droidless VM for Linux x86-64](vm/README.md) · Rust + KVM |
+| Install APKs, inspect screens and interact with phone apps | Droidless CLI below · ADB and an existing Android device or emulator |
+
+The experimental VM boots a Linux kernel and runs Android Runtime (ART) in a disposable guest. It has no graphical phone UI. See the [benchmark workflow](.github/workflows/vm.yml) for reproducible memory measurements.
+
+## Droidless CLI
+
 Control Android from a Rust command line. Agents can read a compact UI tree, tap a label, and check the next screen without a stream of screenshots.
 
-**Prototype.** Droidless starts existing Android Virtual Devices (AVDs) through the Android SDK emulator. It can also control an already running, authorized ADB device, including a BlueStacks instance with debugging enabled. The virtual machine and Android OS still run outside Rust. No BlueStacks code or Android images are included.
+**Prototype.** Droidless starts existing Android Virtual Devices (AVDs) through the Android SDK emulator. It can also control an already running, authorized ADB device, including a BlueStacks instance with debugging enabled. In this CLI mode, the device is managed by an external emulator or phone. No BlueStacks code or Android images are included.
 
 ## Try it without Android
 
-Download the [Windows x64 preview](https://github.com/yassinebrer/droidless/releases) or build with stable Rust and a native linker.
+Download the [Windows x64 preview](https://github.com/yassinebrer/droidless/releases/tag/v0.1.0-alpha.1) or build with stable Rust and a native linker.
 
 ```sh
 cargo test --locked

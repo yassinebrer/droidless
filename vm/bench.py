@@ -19,7 +19,7 @@ if not 1 <= args.runs <= 20:
     parser.error("choose 1 to 20 runs")
 results = []
 for i in range(args.runs):
-    command = [args.binary, args.kernel, args.initrd, str(args.mib), "pci=off rootfstype=ramfs cma=0"]
+    command = [args.binary, args.kernel, args.initrd, str(args.mib)]
     proc = subprocess.run(command, timeout=60, capture_output=True)
     points = {}
     for line in proc.stderr.splitlines():

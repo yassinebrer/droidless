@@ -14,7 +14,7 @@ fn range(p: &mut [u8], i: usize, base: u64, len: u64, kind: u32) {
     p[o + 8..o + 16].copy_from_slice(&len.to_le_bytes());
     put(p, o + 16, kind);
 }
-pub fn load(mem: &mut [u8], kernel: &str, initrd: &str, cmd: &str) -> Result<()> {
+pub fn load(mem: &mut [u8], kernel: &str, initrd: &str, cmd: &str, overlay: &[u8]) -> Result<()> {
     let size = mem.len();
     let mut file = File::open(kernel)?;
     let mut header = [0u8; 4096];
@@ -31,7 +31,9 @@ pub fn load(mem: &mut [u8], kernel: &str, initrd: &str, cmd: &str) -> Result<()>
         .checked_sub(off)
         .ok_or("short kernel")?;
     let mut image = File::open(initrd)?;
-    let len = image.metadata()?.len() as usize;
+    let base = image.metadata()?.len() as usize;
+    let aligned = base.next_multiple_of(4);
+    let len = aligned + overlay.len();
     let addr = size.checked_sub(len + 4096).ok_or("initrd too large")? & !4095;
     let workspace = u32::from_le_bytes(header[0x260..0x264].try_into()?) as usize;
     if addr < START + bytes.max(workspace) + 0x200000 || cmd.len() > 2047 {
@@ -39,7 +41,8 @@ pub fn load(mem: &mut [u8], kernel: &str, initrd: &str, cmd: &str) -> Result<()>
     }
     file.seek(SeekFrom::Start(off as u64))?;
     file.read_exact(&mut mem[START..START + bytes])?;
-    image.read_exact(&mut mem[addr..addr + len])?;
+    image.read_exact(&mut mem[addr..addr + base])?;
+    mem[addr + aligned..addr + len].copy_from_slice(overlay);
     mem[CMD..CMD + cmd.len()].copy_from_slice(cmd.as_bytes());
     let p = &mut mem[PARAMS..PARAMS + 4096];
     let end = 0x202 + header[0x201] as usize;

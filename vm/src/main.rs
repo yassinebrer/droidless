@@ -1,4 +1,5 @@
 mod boot;
+mod payload;
 use kvm_bindings::*;
 use kvm_ioctls::{Kvm, VcpuExit};
 use serde_json::json;
@@ -39,18 +40,26 @@ fn main() -> Result<()> {
     let started = Instant::now();
     let args: Vec<_> = env::args().skip(1).collect();
     if args.len() < 3 {
-        return Err("usage: droidless-vm KERNEL INITRD RAM_MIB [CMDLINE]".into());
+        return Err(
+            "usage: droidless-vm KERNEL INITRD RAM_MIB [--dex FILE CLASS] [CMDLINE]".into(),
+        );
     }
     let mb = args[2].parse::<usize>()?;
     if !(128..=2048).contains(&mb) {
         return Err("RAM must be 128..2048 MiB".into());
     }
+    let (overlay, extra) = match args[3..].first().map(String::as_str) {
+        Some("--dex") if args.len() >= 6 => (payload::archive(&args[4], &args[5])?, &args[6..]),
+        Some("--dex") => return Err("expected --dex FILE CLASS".into()),
+        _ => (Vec::new(), &args[3..]),
+    };
     let cmd = format!(
-        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200 reboot=k panic=1 nokaslr noapic acpi=off i8042.noaux i8042.nokbd tsc=reliable random.trust_cpu=on {}",
-        args[3..].join(" ")
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200 reboot=k panic=1 nokaslr noapic acpi=off i8042.noaux i8042.nokbd tsc=reliable random.trust_cpu=on pci=off rootfstype=ramfs cma=0 {}",
+        extra.join(" ")
     );
     let mut mem = memmap2::MmapMut::map_anon(mb << 20)?;
-    boot::load(&mut mem, &args[0], &args[1], &cmd)?;
+    boot::load(&mut mem, &args[0], &args[1], &cmd, &overlay)?;
+    drop(overlay);
 
     let kvm = Kvm::new().map_err(|e| format!("Kvm::new(): {e}"))?;
     let vm = kvm
