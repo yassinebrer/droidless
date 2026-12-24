@@ -220,11 +220,22 @@ fn run(args: &[&str]) -> Result<Value> {
         ["boot", name] | ["boot", name, _] => {
             let ram = args.get(2).copied().unwrap_or("1536");
             let flags = boot_args(name, ram)?;
-            let child = program("emulator")
+            let (stdout, stderr) = if let Some(path) = env::var_os("DROIDLESS_BOOT_LOG") {
+                let file = std::fs::File::create_new(path)?;
+                (Stdio::from(file.try_clone()?), Stdio::from(file))
+            } else {
+                (Stdio::null(), Stdio::null())
+            };
+            let mut child = program("emulator")
                 .args(flags)
                 .stdin(Stdio::null())
-                .stdout(Stdio::null())
+                .stdout(stdout)
+                .stderr(stderr)
                 .spawn()?;
+            std::thread::sleep(std::time::Duration::from_millis(750));
+            if let Some(status) = child.try_wait()? {
+                return Err(format!("Emulator exited during startup ({status}). Set DROIDLESS_BOOT_LOG to a new file path for diagnostics.").into());
+            }
             Ok(json!({"spawned_pid":child.id(),"requested_mb":ram,"ready":false}))
         }
         ["-s", serial, cmd @ ..] if !serial.is_empty() => device(serial, cmd),

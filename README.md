@@ -33,7 +33,7 @@ droidless devices
 droidless -s emulator-5554 ready
 ```
 
-Substitute the listed AVD name and actual serial. Boot returns the child PID immediately. Repeat devices and ready until Android reports readiness. The emulator may fail after spawning, so set a deadline in your agent. The default requests 1536 MB guest RAM, a windowless display, no audio, no boot animation, no snapshots and read-only mode. Treat changes as temporary. Shut down the SDK device with `adb -s emulator-5554 emu kill`.
+Substitute the listed AVD name and actual serial. Boot returns the child PID after a brief startup check. Repeat devices and ready until Android reports readiness. The emulator may fail after spawning, so set a deadline in your agent. The default requests 1536 MB guest RAM, a windowless display, no audio, no boot animation, no snapshots and read-only mode. Treat changes as temporary. Shut down the SDK device with `adb -s emulator-5554 emu kill`.
 
 ## Attach to a running player
 
@@ -70,7 +70,7 @@ Choose an enabled label or resource ID from the actual screen. A tap resolves a 
 | screenshot NEW.png | Capture one frame without overwriting an existing file |
 | memory | Report guest total and available KiB, with used estimated by subtraction |
 
-Commands print JSON to stdout. Errors go to stderr with nonzero exit status. Emulator diagnostics may also appear on stderr. Bound subprocess runtime when automating. UI Automator can miss canvas, game and WebView content. Password-marked nodes have redacted labels, but other UI data, screenshots and command arguments may contain private information. Avoid entering secrets.
+Commands print JSON to stdout. Errors go to stderr with nonzero exit status. Set DROIDLESS_BOOT_LOG to a new file path before boot to capture emulator diagnostics. Bound subprocess runtime when automating. UI Automator can miss canvas, game and WebView content. Password-marked nodes have redacted labels, but other UI data, screenshots and command arguments may contain private information. Avoid entering secrets.
 
 ## Measuring progress
 

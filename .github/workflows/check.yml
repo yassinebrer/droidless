@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: cargo fmt --check && cargo test --locked && cargo build --locked
       - name: Boot disposable Android 30 guest
         shell: bash
@@ -17,13 +17,20 @@ jobs:
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
           image="system-images;android-30;default;x86_64"
           "$sdk/sdkmanager" "$image" "emulator" "platform-tools"
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$sdk/avdmanager" create avd -n test_phone -k "$image"
           export PATH="$PWD/target/debug:$ANDROID_HOME/platform-tools:$PATH"
-          export ANDROID_EMULATOR_USE_SYSTEM_LIBS=1
+          ls -la "$ANDROID_AVD_HOME"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+          adb start-server
+          export DROIDLESS_BOOT_LOG="$RUNNER_TEMP/boot.log"
+          trap 'tail -60 "$DROIDLESS_BOOT_LOG" || true' EXIT
           droidless avds
           droidless boot test_phone 1536
           phone() { timeout 25 droidless -s emulator-5554 "$@"; }
-          for i in {1..100}; do
+          for i in {1..40}; do
             if phone ready 2>/dev/null | grep -q true; then break; fi
             sleep 3
           done
