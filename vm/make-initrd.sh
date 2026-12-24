@@ -9,6 +9,8 @@ cp /bin/busybox "$root/bin"
 install -m 755 guest/init "$root/init"
 if [ "${1:-}" = android ]; then
   install -m 755 images/busybox "$root/bin/busybox"
+  cp "$(command -v strace)" "$root/bin/strace"
+  for file in $(ldd "$root/bin/strace" | grep -oE '/[^ ]+'); do cp --parents -L "$file" "$root/"; done
   ln -s system/etc "$root/etc"
   cp images/entry images/bootclasspath "$root/"
   cp images/classes.dex "$root/data/input.dex"
@@ -20,7 +22,7 @@ if [ "${1:-}" = android ]; then
   test -f "$root/system/bin/dalvikvm64"
   test -f "$root/system/lib64/libart.so"
   rm -rf "$root/system/framework/x86" "$root/system/framework/oat"
-  python3 trim.py "$root/system"
+  test -e "$root/system/bin/linker64"
   find "$root/system/bin" -type f -exec chmod +x {} +
   rm -f "$root/system/framework/framework-res.apk"
   du -sh "$root/system/"*

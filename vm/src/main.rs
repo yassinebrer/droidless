@@ -51,7 +51,7 @@ fn main() -> Result<()> {
     );
     let mut mem = memmap2::MmapMut::map_anon(mb << 20)?;
     boot::load(&mut mem, &args[0], &args[1], &cmd)?;
-    eprintln!("loaded kernel and initrd");
+
     let kvm = Kvm::new().map_err(|e| format!("Kvm::new(): {e}"))?;
     let vm = kvm
         .create_vm()
@@ -146,7 +146,7 @@ fn main() -> Result<()> {
                             tx_irq = true;
                             vm.set_irq_line(4, true)?;
                         }
-                        if v != 13 && line.len() < 8192 {
+                        if v != 13 && (line.len() < 8192 || v == 10) {
                             line.push(v);
                         }
                         if v == 10 {
