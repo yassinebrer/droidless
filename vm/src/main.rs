@@ -140,6 +140,7 @@ fn main() -> Result<()> {
             Ok(VcpuExit::IoOut(port, bytes)) => {
                 let v = bytes[0];
                 match port {
+                    0x3f8 if uart[4] & 16 != 0 => {}
                     0x3f8 if uart[3] & 128 == 0 => {
                         if uart[1] & 2 != 0 && !tx_irq {
                             tx_irq = true;

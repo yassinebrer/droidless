@@ -3,9 +3,9 @@ set -eu
 export ANDROID_ROOT=/system ANDROID_DATA=/data ANDROID_STORAGE=/storage
 export BOOTCLASSPATH="$(cat /bootclasspath)"
 export PATH=/system/bin:/bin
-mkdir -p /data/dalvik-cache/x86_64 /data/local/tmp /dev/socket /storage /dev/__properties__
+/bin/busybox mkdir -p /data/dalvik-cache/x86_64 /data/local/tmp /dev/socket /storage /dev/__properties__
 /system/bin/toybox uname -m
 echo DROIDLESS:bionic
-/system/bin/dalvikvm64 -Xint -Xmx64m -cp /data/input.dex Probe
+/system/bin/dalvikvm64 -Xnorelocate -Xint -Xmx64m -cp /data/input.dex Probe
 echo DROIDLESS:art-exit
 
