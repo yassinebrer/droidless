@@ -49,7 +49,7 @@ fn main() -> Result<()> {
         "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200 reboot=k panic=1 nokaslr noapic acpi=off i8042.noaux i8042.nokbd tsc=reliable random.trust_cpu=on {}",
         args[3..].join(" ")
     );
-    let mut mem = vec![0u8; mb << 20];
+    let mut mem = memmap2::MmapMut::map_anon(mb << 20)?;
     boot::load(&mut mem, &args[0], &args[1], &cmd)?;
     eprintln!("loaded kernel and initrd");
     let kvm = Kvm::new().map_err(|e| format!("Kvm::new(): {e}"))?;
