@@ -2,10 +2,12 @@
 set -eu
 export ANDROID_ROOT=/system ANDROID_DATA=/data ANDROID_STORAGE=/storage
 export BOOTCLASSPATH="$(cat /bootclasspath)"
-export PATH=/system/bin:/bin
+export PATH=/bin:/system/bin
+export ANDROID_LOG_TAGS="*:i"
+export ANDROID_LOG_FILE=/dev/stderr
 /bin/busybox mkdir -p /data/dalvik-cache/x86_64 /data/local/tmp /dev/socket /storage /dev/__properties__
 /system/bin/toybox uname -m
 echo DROIDLESS:bionic
-/system/bin/dalvikvm64 -Xnorelocate -Xint -Xmx64m -cp /data/input.dex Probe
+strace -f -o /tmp/trace /system/bin/dalvikvm64 -Xnorelocate -Xint -Xmx64m -cp /data/input.dex "$(cat /entry)" || { tail -65 /tmp/trace; exit 1; }
 echo DROIDLESS:art-exit
 

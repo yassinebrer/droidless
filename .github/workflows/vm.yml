@@ -28,11 +28,11 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL --retry 2 https://dl.google.com/android/repository/sys-img/android/x86_64-25_r01.zip -o images/api25.zip
+          command -v strace || (sudo apt-get update -qq && sudo apt-get install -y strace)
           bash android-image.sh images/api25.zip
           sudo chown "$USER" /dev/kvm
-          unzip -p images/api25.zip x86_64/kernel-ranchu > images/android-kernel
           for kernel in images/android-kernel images/kernel; do
-            timeout 35 target/release/droidless-vm "$kernel" images/initrd.gz 512 'pci=off rootfstype=ramfs cma=0' 2>&1 | tee images/art.log || continue
+            timeout 35 target/release/droidless-vm "$kernel" images/initrd.gz 512 'pci=off rootfstype=ramfs cma=0 noxsave' 2>&1 | tee images/art.log || continue
             grep -q '^DROIDLESS:workload' images/art.log && break
           done
           grep -q '^DROIDLESS:workload' images/art.log

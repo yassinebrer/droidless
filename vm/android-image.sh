@@ -13,5 +13,10 @@ if [ -z "${2:-}" ]; then
   "$d8" --min-api 25 --output images images/Probe.class
 else
   cp "$2" images/classes.dex
+  [ "$(head -c 3 images/classes.dex)" = dex ] || { echo "Expected DEX" >&2; exit 1; }
 fi
+entry=${3:-Probe}
+[[ "$entry" =~ ^[a-zA-Z_][a-zA-Z_0-9.]*$ ]] || { echo "Invalid main class" >&2; exit 1; }
+printf '%s' "$entry" > images/entry
+unzip -p "$archive" x86_64/kernel-ranchu > images/android-kernel
 bash make-initrd.sh android
