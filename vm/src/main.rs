@@ -154,6 +154,9 @@ fn main() -> Result<()> {
                             if line.starts_with(b"DROIDLESS:") {
                                 report(std::str::from_utf8(&line)?.trim(), mb, started)?;
                             }
+                            if line == b"DROIDLESS:failed\n" {
+                                return Err("Android workload failed".into());
+                            }
                             if line == b"DROIDLESS:done\n" {
                                 break;
                             }

@@ -13,11 +13,13 @@ if [ "${1:-}" = android ]; then
   cp images/classes.dex "$root/data/input.dex"
   install -m 755 guest/android "$root/android"
   for d in bin lib64 etc framework; do
-    debugfs -R "rdump /$d $root/system" images/system.img
+    debugfs -R "rdump /$d $root/system" images/system.img 2>"$dest/$d.log"
   done
   debugfs -R "dump /build.prop $root/system/build.prop" images/system.img
   test -f "$root/system/bin/dalvikvm64"
   test -f "$root/system/lib64/libart.so"
+  rm -rf "$root/system/framework/x86" "$root/system/framework/oat"
+  chmod +x "$root/system/bin/"*
   du -sh "$root/system/"*
 fi
 (cd "$root" && find . -print0 | cpio --null --quiet -o -H newc --owner=0:0 | gzip -1 > "$dest/initrd.gz")

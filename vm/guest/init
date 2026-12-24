@@ -10,7 +10,7 @@ echo DROIDLESS:linux
 uname -sr
 grep -E 'MemTotal|MemAvailable' /proc/meminfo
 if [ -x /android ]; then
-  /android || exec sleep 30
+  /android || { echo DROIDLESS:failed; exec sleep 5; }
 fi
 echo DROIDLESS:done
 exec sleep 30
