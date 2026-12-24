@@ -36,6 +36,25 @@ fn report(phase: &str, mb: usize, started: Instant) -> Result<()> {
     );
     Ok(())
 }
+/// Restrict the entire VM process, including guest mapping and payload buffers.
+/// Use decimal MB so the stricter of MB and MiB applies. Preserve tighter limits.
+fn cap_address_space() -> io::Result<()> {
+    let mut r = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // SAFETY: r is initialized and both calls receive a valid, aligned pointer.
+    unsafe {
+        if libc::getrlimit(libc::RLIMIT_AS, &mut r) != 0 {
+            return Err(io::Error::last_os_error());
+        }
+        r.rlim_cur = r.rlim_cur.min(511_999_999);
+        if libc::setrlimit(libc::RLIMIT_AS, &r) != 0 {
+            return Err(io::Error::last_os_error());
+        }
+    }
+    Ok(())
+}
 fn main() -> Result<()> {
     let started = Instant::now();
     let args: Vec<_> = env::args().skip(1).collect();
@@ -54,6 +73,7 @@ fn main() -> Result<()> {
             if mb > 448 {
                 return Err("APK mode allows at most 448 MiB guest RAM".into());
             }
+            cap_address_space()?;
             (payload::apk(&args[4])?, &args[5..])
         }
         Some("--apk") => return Err("expected --apk FILE".into()),

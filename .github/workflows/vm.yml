@@ -29,7 +29,7 @@ jobs:
           grep -q '^DROIDLESS:done' images/linux.log
           python3 bench.py images/kernel images/initrd.gz 256 --phase linux --out images/linux.json
       - name: Build and sign APK
-        run: bash build-apk.sh
+        run: timeout 55 bash build-apk.sh < /dev/null
       - name: Run an Android DEX workload under ART
         run: |
           set -euo pipefail
@@ -37,6 +37,7 @@ jobs:
           bash android-image.sh images/api25.zip
           timeout 45 target/release/droidless-vm images/kernel images/initrd.gz 448 --apk images/splitter.apk 2>&1 | tee images/app.log
           grep -q '^DROIDLESS:apk' images/app.log
+          python3 bench.py images/kernel images/initrd.gz 448 --phase apk --apk images/splitter.apk --expect 'Each person pays $12.50' --out images/apk.json
           timeout 45 target/release/droidless-vm images/kernel images/initrd.gz 448 2>&1 | tee images/art.log
           grep -q '^DROIDLESS:workload' images/art.log
           python3 bench.py images/kernel images/initrd.gz 448
@@ -54,5 +55,8 @@ jobs:
             vm/target/release/droidless-vm
             vm/images/probe.dex
             vm/images/hello.dex
+            vm/images/launch.dex
+            vm/images/splitter.apk
+            vm/images/apk.json
             vm/images/linux.json
             vm/images/results.json
