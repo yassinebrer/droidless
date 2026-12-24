@@ -8,8 +8,7 @@ mkdir -p "$root"/{bin,proc,dev,sys,tmp,system,data,mnt,cache}
 cp /bin/busybox "$root/bin"
 install -m 755 guest/init "$root/init"
 if [ "${1:-}" = android ]; then
-  cp "$(command -v strace)" "$root/bin/strace"
-  for file in $(ldd "$root/bin/strace" | grep -oE '/[^ ]+'); do cp --parents -L "$file" "$root/"; done
+  install -m 755 images/busybox "$root/bin/busybox"
   ln -s system/etc "$root/etc"
   cp images/entry images/bootclasspath "$root/"
   cp images/classes.dex "$root/data/input.dex"

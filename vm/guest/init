@@ -9,8 +9,12 @@ if ! mount -t devtmpfs dev /dev; then
   mknod /dev/console c 5 1
   mknod /dev/null c 1 3
   mdev -s
+  if [ -r /sys/class/misc/ashmem/dev ] && [ ! -c /dev/ashmem ]; then
+    mknod /dev/ashmem c 10 "$(cut -d: -f2 /sys/class/misc/ashmem/dev)"
+  fi
 fi
 exec </dev/console >/dev/console 2>&1
+ln -sf /proc/self/fd/2 /dev/stderr
 echo DROIDLESS:linux
 uname -sr
 grep -E 'MemTotal|MemAvailable' /proc/meminfo
