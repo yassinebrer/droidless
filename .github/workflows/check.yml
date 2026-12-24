@@ -36,11 +36,14 @@ jobs:
           done
           droidless devices
           phone ready | jq -e '.ready'
-          phone memory | jq -e '.total_kib > 0'
+          phone memory | tee /dev/stderr | jq -e '.total_kib > 0'
           phone home
           phone open com.android.settings
           sleep 3
-          phone inspect | jq -e '.nodes | length > 0'
+          phone inspect > "$RUNNER_TEMP/tree.json"
+          jq -e '.nodes | length > 0' "$RUNNER_TEMP/tree.json"
+          phone swipe 200 500 200 220
+          test -z "$(adb -s emulator-5554 shell 'ls -d /data/local/tmp/droidless.* 2>/dev/null' || true)"
           phone screenshot "$RUNNER_TEMP/screen.png"
           file "$RUNNER_TEMP/screen.png" | grep PNG
           phone back

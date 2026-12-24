@@ -111,7 +111,16 @@ fn device(serial: &str, args: &[&str]) -> Result<Value> {
     let shell = |args: &[&str]| -> Result<String> {
         Ok(String::from_utf8(output(adb().arg("shell").args(args))?)?)
     };
-    let inspect = || ui::inspect(&shell(&["uiautomator", "dump", "/dev/tty"])?);
+    // Non-interactive ADB shells may have no /dev/tty. Keep each dump private
+    // to this invocation and remove it on normal exit and interruption.
+    let inspect = || -> Result<Value> {
+        let script = r#"d=$(mktemp -d /data/local/tmp/droidless.XXXXXXXX) || exit 1
+trap 'rm -f "$d/ui.xml"; rmdir "$d"' EXIT
+trap 'exit 1' HUP INT TERM
+uiautomator dump "$d/ui.xml" >/dev/null && cat "$d/ui.xml""#;
+        let raw = shell(&[script])?;
+        ui::inspect(&raw)
+    };
     let tap = |x: u32, y: u32| -> Result<Value> {
         let response = shell(&["input", "tap", &x.to_string(), &y.to_string()])?;
         if !response.trim().is_empty() {
