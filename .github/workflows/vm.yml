@@ -30,5 +30,9 @@ jobs:
           curl -fsSL --retry 2 https://dl.google.com/android/repository/sys-img/android/x86_64-25_r01.zip -o images/api25.zip
           bash android-image.sh images/api25.zip
           sudo chown "$USER" /dev/kvm
-          timeout 60 target/release/droidless-vm images/kernel images/initrd.gz 768 'pci=off rootfstype=ramfs' 2>&1 | tee images/art.log
+          unzip -p images/api25.zip x86_64/kernel-ranchu > images/android-kernel
+          for kernel in images/android-kernel images/kernel; do
+            timeout 35 target/release/droidless-vm "$kernel" images/initrd.gz 512 'pci=off rootfstype=ramfs cma=0' 2>&1 | tee images/art.log || continue
+            grep -q '^DROIDLESS:workload' images/art.log && break
+          done
           grep -q '^DROIDLESS:workload' images/art.log
