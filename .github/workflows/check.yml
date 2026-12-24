@@ -1,0 +1,40 @@
+name: Check
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo fmt --check && cargo test --locked && cargo build --locked
+      - name: Boot disposable Android 30 guest
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo chmod 666 /dev/kvm
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image="system-images;android-30;default;x86_64"
+          "$sdk/sdkmanager" "$image" "emulator" "platform-tools"
+          echo no | "$sdk/avdmanager" create avd -n test_phone -k "$image"
+          export PATH="$PWD/target/debug:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_EMULATOR_USE_SYSTEM_LIBS=1
+          droidless avds
+          droidless boot test_phone 1536
+          phone() { timeout 25 droidless -s emulator-5554 "$@"; }
+          for i in {1..100}; do
+            if phone ready 2>/dev/null | grep -q true; then break; fi
+            sleep 3
+          done
+          droidless devices
+          phone ready | jq -e '.ready'
+          phone memory | jq -e '.total_kib > 0'
+          phone home
+          phone open com.android.settings
+          sleep 3
+          phone inspect | jq -e '.nodes | length > 0'
+          phone screenshot "$RUNNER_TEMP/screen.png"
+          file "$RUNNER_TEMP/screen.png" | grep PNG
+          phone back
+          adb -s emulator-5554 emu kill

@@ -1,0 +1,10 @@
+Reference flow,Agent command,Backend,Limit
+Select instance,avds or devices,SDK or ADB,No instance editor
+Launch,boot,Android Emulator,Existing AVD only
+Attach,connect,Local ADB,Requires enabled debugging
+Load app,install and open,ADB,Single APK with supported ABI
+Read screen,inspect,UI Automator,Custom rendering may hide controls
+Interact,tap or swipe or type,ADB,Restricted text alphabet
+Capture,screenshot,ADB,On demand
+Measure,memory,procfs,Guest only
+Clone disk,none,none,Deferred

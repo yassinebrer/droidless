@@ -1,0 +1,13 @@
+[package]
+name = "droidless"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+roxmltree = "0.21.3"
+serde_json = "1.0.157"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

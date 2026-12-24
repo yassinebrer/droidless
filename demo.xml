@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<hierarchy rotation="0">
+  <node class="android.widget.FrameLayout">
+    <node text="Agent &amp; device" class="android.widget.TextView" enabled="true" bounds="[20,25][700,120]"/>
+    <node text="example-secret" password="true" class="android.widget.EditText" enabled="true" bounds="[80,300][640,400]"/>
+    <node text="Continue" resource-id="demo:id/go" class="android.widget.Button" enabled="true" clickable="true" bounds="[80,700][640,820]"/>
+    <node text="Back" class="android.widget.Button" enabled="false" clickable="true" bounds="[80,840][640,960]"/>
+  </node>
+</hierarchy>
