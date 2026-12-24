@@ -132,6 +132,7 @@ fn main() -> Result<()> {
     })?;
     report("start", mb, started)?;
     let mut uart = [0u8; 8];
+    let mut tx_irq = false;
     let mut line = Vec::new();
     let mut stdout = io::stdout().lock();
     loop {
@@ -140,6 +141,10 @@ fn main() -> Result<()> {
                 let v = bytes[0];
                 match port {
                     0x3f8 if uart[3] & 128 == 0 => {
+                        if uart[1] & 2 != 0 && !tx_irq {
+                            tx_irq = true;
+                            vm.set_irq_line(4, true)?;
+                        }
                         if v != 13 && line.len() < 8192 {
                             line.push(v);
                         }
@@ -156,6 +161,10 @@ fn main() -> Result<()> {
                         }
                     }
                     0x3f9 if uart[3] & 128 == 0 => {
+                        if (v ^ uart[1]) & 2 != 0 {
+                            tx_irq = v & 2 != 0;
+                            vm.set_irq_line(4, tx_irq)?;
+                        }
                         uart[1] = v & 15;
                     }
                     0x3f8..=0x3ff => uart[(port - 0x3f8) as usize] = v,
@@ -165,6 +174,11 @@ fn main() -> Result<()> {
             }
             Ok(VcpuExit::IoIn(port, bytes)) => {
                 bytes.fill(match port {
+                    0x3fa if tx_irq => {
+                        tx_irq = false;
+                        vm.set_irq_line(4, false)?;
+                        0xc2
+                    }
                     0x3fa => 0xc1,
                     0x3fd => 0x60,
                     0x3fe => {

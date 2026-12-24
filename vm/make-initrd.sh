@@ -7,5 +7,18 @@ trap 'rm -rf "$root"' EXIT
 mkdir -p "$root"/{bin,proc,dev,sys,tmp,system,data,mnt,cache}
 cp /bin/busybox "$root/bin"
 install -m 755 guest/init "$root/init"
+if [ "${1:-}" = android ]; then
+  ln -s system/etc "$root/etc"
+  cp images/bootclasspath "$root/"
+  cp images/classes.dex "$root/data/input.dex"
+  install -m 755 guest/android "$root/android"
+  for d in bin lib64 etc framework; do
+    debugfs -R "rdump /$d $root/system" images/system.img
+  done
+  debugfs -R "dump /build.prop $root/system/build.prop" images/system.img
+  test -f "$root/system/bin/dalvikvm64"
+  test -f "$root/system/lib64/libart.so"
+  du -sh "$root/system/"*
+fi
 (cd "$root" && find . -print0 | cpio --null --quiet -o -H newc --owner=0:0 | gzip -1 > "$dest/initrd.gz")
 

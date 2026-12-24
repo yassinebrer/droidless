@@ -24,3 +24,10 @@ jobs:
           sudo cat "/boot/vmlinuz-$(uname -r)" > images/kernel
           timeout 45 target/release/droidless-vm images/kernel images/initrd.gz 256 'pci=off' 2>&1 | tee images/linux.log
           grep -q '^DROIDLESS:done' images/linux.log
+      - name: Run an Android DEX workload under ART
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 https://dl.google.com/android/repository/sys-img/android/x86_64-25_r01.zip -o images/api25.zip
+          bash android-image.sh images/api25.zip
+          timeout 60 target/release/droidless-vm images/kernel images/initrd.gz 1024 'pci=off quiet' 2>&1 | tee images/art.log
+          grep -q '^DROIDLESS:workload' images/art.log
